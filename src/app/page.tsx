@@ -5,8 +5,6 @@ import { useState, useEffect, useCallback } from "react";
 /* ========== TYPES ========== */
 interface User {
   username: string;
-  email: string;
-  phone: string;
   password: string;
 }
 
@@ -24,12 +22,10 @@ interface Product {
 /* ========== AUTH COMPONENT ========== */
 function AuthPage({ onLogin }: { onLogin: (user: User) => void }) {
   const [signupName, setSignupName] = useState("");
-  const [signupEmail, setSignupEmail] = useState("");
-  const [signupPhone, setSignupPhone] = useState("");
   const [signupPassword, setSignupPassword] = useState("");
   const [signupError, setSignupError] = useState("");
 
-  const [loginEmail, setLoginEmail] = useState("");
+  const [loginName, setLoginName] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const [loginError, setLoginError] = useState("");
 
@@ -37,21 +33,19 @@ function AuthPage({ onLogin }: { onLogin: (user: User) => void }) {
     e.preventDefault();
     setSignupError("");
 
-    if (!signupName.trim() || !signupEmail.trim() || !signupPassword.trim()) {
-      setSignupError("Please fill in all fields");
+    if (!signupName.trim() || !signupPassword.trim()) {
+      setSignupError("Заполните все поля");
       return;
     }
 
     const users: User[] = JSON.parse(localStorage.getItem("journal-users") || "[]");
-    if (users.find((u) => u.email === signupEmail)) {
-      setSignupError("Email already registered");
+    if (users.find((u) => u.username === signupName)) {
+      setSignupError("Это имя уже занято");
       return;
     }
 
     const newUser: User = {
       username: signupName,
-      email: signupEmail,
-      phone: signupPhone,
       password: signupPassword,
     };
     users.push(newUser);
@@ -64,18 +58,18 @@ function AuthPage({ onLogin }: { onLogin: (user: User) => void }) {
     e.preventDefault();
     setLoginError("");
 
-    if (!loginEmail.trim() || !loginPassword.trim()) {
-      setLoginError("Please fill in all fields");
+    if (!loginName.trim() || !loginPassword.trim()) {
+      setLoginError("Заполните все поля");
       return;
     }
 
     const users: User[] = JSON.parse(localStorage.getItem("journal-users") || "[]");
     const found = users.find(
-      (u) => u.email === loginEmail && u.password === loginPassword
+      (u) => u.username === loginName && u.password === loginPassword
     );
 
     if (!found) {
-      setLoginError("Invalid email or password");
+      setLoginError("Неверное имя или пароль");
       return;
     }
 
@@ -91,39 +85,25 @@ function AuthPage({ onLogin }: { onLogin: (user: User) => void }) {
         <div className="signup">
           <form onSubmit={handleSignup}>
             <label htmlFor="chk" className="form-label" aria-hidden="true">
-              Sign up
+              Регистрация
             </label>
             <input
               className="form-input"
               type="text"
-              placeholder="Username"
+              placeholder="Имя пользователя"
               value={signupName}
               onChange={(e) => setSignupName(e.target.value)}
             />
             <input
               className="form-input"
-              type="email"
-              placeholder="Email"
-              value={signupEmail}
-              onChange={(e) => setSignupEmail(e.target.value)}
-            />
-            <input
-              className="form-input"
-              type="tel"
-              placeholder="Phone number"
-              value={signupPhone}
-              onChange={(e) => setSignupPhone(e.target.value)}
-            />
-            <input
-              className="form-input"
               type="password"
-              placeholder="Password"
+              placeholder="Пароль"
               value={signupPassword}
               onChange={(e) => setSignupPassword(e.target.value)}
             />
             <div className="auth-error">{signupError}</div>
             <button type="submit" className="form-btn">
-              Sign up
+              Зарегистрироваться
             </button>
           </form>
         </div>
@@ -131,25 +111,25 @@ function AuthPage({ onLogin }: { onLogin: (user: User) => void }) {
         <div className="login">
           <form onSubmit={handleLogin}>
             <label htmlFor="chk" className="form-label" aria-hidden="true">
-              Login
+              Вход
             </label>
             <input
               className="form-input"
-              type="email"
-              placeholder="Email"
-              value={loginEmail}
-              onChange={(e) => setLoginEmail(e.target.value)}
+              type="text"
+              placeholder="Имя пользователя"
+              value={loginName}
+              onChange={(e) => setLoginName(e.target.value)}
             />
             <input
               className="form-input"
               type="password"
-              placeholder="Password"
+              placeholder="Пароль"
               value={loginPassword}
               onChange={(e) => setLoginPassword(e.target.value)}
             />
             <div className="auth-error-login">{loginError}</div>
             <button type="submit" className="form-btn">
-              Login
+              Войти
             </button>
           </form>
         </div>
@@ -166,7 +146,7 @@ function ProductJournal({
   user: User;
   onLogout: () => void;
 }) {
-  const storageKey = `journal-products-${user.email}`;
+  const storageKey = `journal-products-${user.username}`;
   const [products, setProducts] = useState<Product[]>([]);
   const [loaded, setLoaded] = useState(false);
 
@@ -263,9 +243,9 @@ function ProductJournal({
   );
 
   const formatDate = (d: string) =>
-    new Date(d).toLocaleDateString("en-US", {
-      month: "short",
+    new Date(d).toLocaleDateString("ru-RU", {
       day: "numeric",
+      month: "short",
       year: "numeric",
       hour: "numeric",
       minute: "2-digit",
@@ -274,7 +254,7 @@ function ProductJournal({
   if (!loaded) {
     return (
       <div className="journal-page flex items-center justify-center">
-        <div className="text-white/50">Loading...</div>
+        <div className="text-white/50">Загрузка...</div>
       </div>
     );
   }
@@ -301,10 +281,10 @@ function ProductJournal({
             </div>
             <div>
               <h1 className="text-lg font-bold leading-tight">
-                Product Journal
+                Журнал товаров
               </h1>
               <p className="text-xs text-white/40">
-                Welcome, {user.username}
+                Добро пожаловать, {user.username}
               </p>
             </div>
           </div>
@@ -312,7 +292,7 @@ function ProductJournal({
             onClick={onLogout}
             className="btn-secondary text-xs"
           >
-            Log out
+            Выйти
           </button>
         </div>
       </header>
@@ -338,7 +318,7 @@ function ProductJournal({
               </svg>
               <input
                 type="text"
-                placeholder="Search products..."
+                placeholder="Поиск товаров..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="journal-input pl-10"
@@ -358,7 +338,7 @@ function ProductJournal({
               <line x1="12" y1="5" x2="12" y2="19" />
               <line x1="5" y1="12" x2="19" y2="12" />
             </svg>
-            Add Product
+            Добавить товар
           </button>
         </div>
 
@@ -366,16 +346,16 @@ function ProductJournal({
         {showForm && (
           <div className="journal-card p-5 mb-6">
             <h2 className="text-lg font-bold mb-4">
-              {editingId ? "Edit Product" : "New Product"}
+              {editingId ? "Редактировать товар" : "Новый товар"}
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
               <div>
                 <label className="text-xs text-white/50 uppercase tracking-wider mb-1 block">
-                  Name *
+                  Название *
                 </label>
                 <input
                   className="journal-input"
-                  placeholder="Product name"
+                  placeholder="Название товара"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   autoFocus
@@ -383,18 +363,18 @@ function ProductJournal({
               </div>
               <div>
                 <label className="text-xs text-white/50 uppercase tracking-wider mb-1 block">
-                  Category
+                  Категория
                 </label>
                 <input
                   className="journal-input"
-                  placeholder="e.g. Electronics"
+                  placeholder="напр. Электроника"
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
                 />
               </div>
               <div>
                 <label className="text-xs text-white/50 uppercase tracking-wider mb-1 block">
-                  Quantity
+                  Количество
                 </label>
                 <input
                   className="journal-input"
@@ -406,7 +386,7 @@ function ProductJournal({
               </div>
               <div>
                 <label className="text-xs text-white/50 uppercase tracking-wider mb-1 block">
-                  Price
+                  Цена
                 </label>
                 <input
                   className="journal-input"
@@ -420,11 +400,11 @@ function ProductJournal({
             </div>
             <div className="mb-4">
               <label className="text-xs text-white/50 uppercase tracking-wider mb-1 block">
-                Description
+                Описание
               </label>
               <textarea
                 className="journal-input journal-textarea"
-                placeholder="Product description..."
+                placeholder="Описание товара..."
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 rows={3}
@@ -436,10 +416,10 @@ function ProductJournal({
                 disabled={!name.trim()}
                 className="btn-primary"
               >
-                {editingId ? "Save Changes" : "Add Product"}
+                {editingId ? "Сохранить изменения" : "Добавить товар"}
               </button>
               <button onClick={resetForm} className="btn-secondary">
-                Cancel
+                Отмена
               </button>
             </div>
           </div>
@@ -466,13 +446,13 @@ function ProductJournal({
               </svg>
             </div>
             <h2 className="text-lg font-semibold mb-1 text-white/80">
-              No products yet
+              Товаров пока нет
             </h2>
             <p className="text-white/40 text-sm mb-6 max-w-xs">
-              Start adding products to keep track of your inventory.
+              Начните добавлять товары для учёта вашего инвентаря.
             </p>
             <button onClick={openNewForm} className="btn-primary">
-              Add your first product
+              Добавить первый товар
             </button>
           </div>
         )}
@@ -484,19 +464,19 @@ function ProductJournal({
             <div className="flex gap-3 mb-2">
               <div className="journal-card px-4 py-3 flex-1 text-center">
                 <p className="text-2xl font-bold">{products.length}</p>
-                <p className="text-xs text-white/40">Products</p>
+                <p className="text-xs text-white/40">Товаров</p>
               </div>
               <div className="journal-card px-4 py-3 flex-1 text-center">
                 <p className="text-2xl font-bold">
                   {products.reduce((sum, p) => sum + p.quantity, 0)}
                 </p>
-                <p className="text-xs text-white/40">Total Qty</p>
+                <p className="text-xs text-white/40">Всего шт.</p>
               </div>
               <div className="journal-card px-4 py-3 flex-1 text-center">
                 <p className="text-2xl font-bold">
-                  ${products.reduce((sum, p) => sum + p.price * p.quantity, 0).toFixed(2)}
+                  {products.reduce((sum, p) => sum + p.price * p.quantity, 0).toFixed(2)}₽
                 </p>
-                <p className="text-xs text-white/40">Total Value</p>
+                <p className="text-xs text-white/40">Общая стоимость</p>
               </div>
             </div>
 
@@ -522,10 +502,10 @@ function ProductJournal({
                     )}
                     <div className="flex items-center gap-4 text-xs text-white/40">
                       <span>
-                        Qty: <strong className="text-white/70">{product.quantity}</strong>
+                        Кол-во: <strong className="text-white/70">{product.quantity}</strong>
                       </span>
                       <span>
-                        Price: <strong className="text-white/70">${product.price.toFixed(2)}</strong>
+                        Цена: <strong className="text-white/70">{product.price.toFixed(2)}₽</strong>
                       </span>
                       <span>{formatDate(product.updatedAt)}</span>
                     </div>
@@ -535,16 +515,16 @@ function ProductJournal({
                       onClick={() => openEditForm(product)}
                       className="btn-secondary text-xs"
                     >
-                      Edit
+                      Изменить
                     </button>
                     <button
                       onClick={() => {
-                        if (confirm("Delete this product?"))
+                        if (confirm("Удалить этот товар?"))
                           deleteProduct(product.id);
                       }}
                       className="btn-danger text-xs"
                     >
-                      Delete
+                      Удалить
                     </button>
                   </div>
                 </div>
@@ -555,7 +535,7 @@ function ProductJournal({
 
         {products.length > 0 && filtered.length === 0 && searchQuery && (
           <p className="text-center text-white/40 text-sm py-8">
-            No products match &quot;{searchQuery}&quot;
+            Ничего не найдено по запросу &laquo;{searchQuery}&raquo;
           </p>
         )}
       </main>
