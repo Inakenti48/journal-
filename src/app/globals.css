@@ -35,41 +35,6 @@ canvas {
   z-index: 0;
 }
 
-/* ===== THEME TOGGLE ===== */
-.theme-toggle {
-  position: fixed;
-  top: 16px;
-  right: 16px;
-  z-index: 100;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.2);
-  background: rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(8px);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 18px;
-  transition: all 0.3s;
-}
-
-.theme-toggle:hover {
-  border-color: rgba(255, 255, 255, 0.4);
-  background: rgba(255, 255, 255, 0.15);
-}
-
-[data-theme="light"] .theme-toggle {
-  border-color: rgba(0, 0, 0, 0.15);
-  background: rgba(0, 0, 0, 0.05);
-}
-
-[data-theme="light"] .theme-toggle:hover {
-  border-color: rgba(0, 0, 0, 0.3);
-  background: rgba(0, 0, 0, 0.1);
-}
-
 /* ===== AUTH PAGE ===== */
 .auth-page {
   margin: 0;
@@ -208,60 +173,58 @@ canvas {
   min-height: 20px;
 }
 
-/* ===== JOURNAL PAGE — DARK ===== */
-.journal-page {
+/* ===== MAIN APP PAGES ===== */
+.app-page {
   min-height: 100vh;
-  background: #070825;
   font-family: 'Jost', sans-serif;
   color: #fff;
   position: relative;
   z-index: 1;
-  transition: background 0.4s, color 0.4s;
+  transition: color 0.4s;
 }
 
-[data-theme="light"] .journal-page {
-  background: #f5f5fa;
+[data-theme="light"] .app-page {
   color: #1a1a2e;
 }
 
-.journal-header {
+.app-header {
   background: rgba(255, 255, 255, 0.05);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   transition: all 0.4s;
 }
 
-[data-theme="light"] .journal-header {
+[data-theme="light"] .app-header {
   background: rgba(255, 255, 255, 0.85);
   border-bottom: 1px solid rgba(0, 0, 0, 0.08);
 }
 
-.journal-card {
+.app-card {
   background: rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 12px;
+  border-radius: 16px;
   transition: all 0.3s;
 }
 
-.journal-card:hover {
+.app-card:hover {
   background: rgba(255, 255, 255, 0.12);
   border-color: rgba(87, 59, 138, 0.5);
 }
 
-[data-theme="light"] .journal-card {
+[data-theme="light"] .app-card {
   background: #fff;
   border: 1px solid #e0e0e8;
   box-shadow: 0 1px 3px rgba(0,0,0,0.06);
 }
 
-[data-theme="light"] .journal-card:hover {
+[data-theme="light"] .app-card:hover {
   background: #fff;
   border-color: #573b8a;
   box-shadow: 0 2px 8px rgba(87, 59, 138, 0.12);
 }
 
-.journal-input {
+.app-input {
   width: 100%;
   padding: 10px 14px;
   background: rgba(255, 255, 255, 0.1);
@@ -274,27 +237,22 @@ canvas {
   transition: all 0.3s;
 }
 
-.journal-input:focus {
+.app-input:focus {
   border-color: #573b8a;
 }
 
-.journal-input::placeholder {
+.app-input::placeholder {
   color: rgba(255, 255, 255, 0.4);
 }
 
-[data-theme="light"] .journal-input {
+[data-theme="light"] .app-input {
   background: #f5f5fa;
   border: 1px solid #d0d0d8;
   color: #1a1a2e;
 }
 
-[data-theme="light"] .journal-input::placeholder {
+[data-theme="light"] .app-input::placeholder {
   color: #999;
-}
-
-.journal-textarea {
-  resize: vertical;
-  min-height: 80px;
 }
 
 .btn-primary {
@@ -310,14 +268,8 @@ canvas {
   font-size: 0.95em;
 }
 
-.btn-primary:hover {
-  background: #6d44b8;
-}
-
-.btn-primary:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
+.btn-primary:hover { background: #6d44b8; }
+.btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
 
 .btn-danger {
   background: transparent;
@@ -350,9 +302,7 @@ canvas {
   font-size: 0.85em;
 }
 
-.btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.15);
-}
+.btn-secondary:hover { background: rgba(255, 255, 255, 0.15); }
 
 [data-theme="light"] .btn-secondary {
   background: #f0f0f5;
@@ -360,20 +310,26 @@ canvas {
   border: 1px solid #d0d0d8;
 }
 
-[data-theme="light"] .btn-secondary:hover {
-  background: #e5e5ee;
-}
+[data-theme="light"] .btn-secondary:hover { background: #e5e5ee; }
 
-/* Light theme text helpers */
+/* Light theme text overrides */
 [data-theme="light"] .text-white\/40,
-[data-theme="light"] .text-white\/50 {
-  color: #666 !important;
+[data-theme="light"] .text-white\/50 { color: #666 !important; }
+[data-theme="light"] .text-white\/70 { color: #333 !important; }
+[data-theme="light"] .text-white\/80 { color: #222 !important; }
+
+/* Product carousel card */
+.product-card-carousel {
+  border-radius: 20px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: all 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
 
-[data-theme="light"] .text-white\/70 {
-  color: #333 !important;
-}
-
-[data-theme="light"] .text-white\/80 {
-  color: #222 !important;
+[data-theme="light"] .product-card-carousel {
+  background: #fff;
+  border: 1px solid #e0e0e8;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.08);
 }
