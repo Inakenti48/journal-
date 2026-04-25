@@ -40,85 +40,112 @@ function useTheme() {
   return { theme, toggle };
 }
 
-/* ========== STARFIELD CANVAS ========== */
-function StarField({ active }: { active: boolean }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const animRef = useRef<number>(0);
-  const starsRef = useRef<{ x: number; y: number; r: number; opacity: number; speed: number; twinkleSpeed: number; twinkleDir: number }[]>([]);
+/* ========== PARTICLES.JS BACKGROUND ========== */
+const PARTICLES_CONFIG = {
+  particles: {
+    number: { value: 355, density: { enable: true, value_area: 789.15 } },
+    color: { value: "#ffffff" },
+    shape: {
+      type: "circle",
+      stroke: { width: 0, color: "#000000" },
+      polygon: { nb_sides: 5 },
+    },
+    opacity: {
+      value: 0.49,
+      random: false,
+      anim: { enable: true, speed: 0.25, opacity_min: 0, sync: false },
+    },
+    size: {
+      value: 2,
+      random: true,
+      anim: { enable: true, speed: 0.333, size_min: 0, sync: false },
+    },
+    line_linked: { enable: false, distance: 150, color: "#ffffff", opacity: 0.4, width: 1 },
+    move: {
+      enable: true,
+      speed: 0.1,
+      direction: "none",
+      random: true,
+      straight: false,
+      out_mode: "out",
+      bounce: false,
+      attract: { enable: false, rotateX: 600, rotateY: 1200 },
+    },
+  },
+  interactivity: {
+    detect_on: "canvas",
+    events: {
+      onhover: { enable: true, mode: "bubble" },
+      onclick: { enable: true, mode: "push" },
+      resize: true,
+    },
+    modes: {
+      grab: { distance: 400, line_linked: { opacity: 1 } },
+      bubble: { distance: 83.9, size: 1, duration: 3, opacity: 1, speed: 3 },
+      repulse: { distance: 200, duration: 0.4 },
+      push: { particles_nb: 4 },
+      remove: { particles_nb: 2 },
+    },
+  },
+  retina_detect: true,
+};
+
+function ParticlesBackground({ active }: { active: boolean }) {
+  const initialized = useRef(false);
 
   useEffect(() => {
     if (!active) {
-      cancelAnimationFrame(animRef.current);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const pJS = (window as any).pJSDom;
+      if (pJS && pJS.length > 0) {
+        pJS[0].pJS.fn.vendors.destroypJS();
+        (window as any).pJSDom = [];
+      }
+      const el = document.getElementById("particles-js");
+      if (el) el.innerHTML = "";
+      initialized.current = false;
       return;
     }
 
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    if (initialized.current) return;
 
-    const resize = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    };
-    resize();
-    window.addEventListener("resize", resize);
-
-    // Create stars
-    const count = 400;
-    if (starsRef.current.length === 0) {
-      for (let i = 0; i < count; i++) {
-        starsRef.current.push({
-          x: Math.random() * canvas.width,
-          y: Math.random() * canvas.height,
-          r: Math.random() * 2 + 0.3,
-          opacity: Math.random() * 0.6 + 0.1,
-          speed: Math.random() * 0.08 + 0.01,
-          twinkleSpeed: Math.random() * 0.008 + 0.002,
-          twinkleDir: Math.random() > 0.5 ? 1 : -1,
-        });
-      }
+    // Check if script is already loaded
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    if ((window as any).particlesJS) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (window as any).particlesJS("particles-js", PARTICLES_CONFIG);
+      initialized.current = true;
+      return;
     }
 
-    const stars = starsRef.current;
-
-    const draw = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      for (const s of stars) {
-        // Twinkle
-        s.opacity += s.twinkleSpeed * s.twinkleDir;
-        if (s.opacity >= 0.7) { s.opacity = 0.7; s.twinkleDir = -1; }
-        if (s.opacity <= 0.05) { s.opacity = 0.05; s.twinkleDir = 1; }
-
-        // Slight drift
-        s.x += s.speed * 0.3;
-        s.y -= s.speed * 0.1;
-        if (s.x > canvas.width + 5) s.x = -5;
-        if (s.y < -5) s.y = canvas.height + 5;
-
-        ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255, 255, 255, ${s.opacity})`;
-        ctx.fill();
+    const script = document.createElement("script");
+    script.src = "/particles.min.js";
+    script.onload = () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const pJS = (window as any).particlesJS;
+      if (pJS) {
+        pJS("particles-js", PARTICLES_CONFIG);
+        initialized.current = true;
       }
-
-      animRef.current = requestAnimationFrame(draw);
     };
-
-    draw();
+    document.head.appendChild(script);
 
     return () => {
-      cancelAnimationFrame(animRef.current);
-      window.removeEventListener("resize", resize);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const pJS = (window as any).pJSDom;
+      if (pJS && pJS.length > 0) {
+        pJS[0].pJS.fn.vendors.destroypJS();
+        (window as any).pJSDom = [];
+      }
+      const el = document.getElementById("particles-js");
+      if (el) el.innerHTML = "";
+      initialized.current = false;
     };
   }, [active]);
 
-  if (!active) return null;
-
   return (
-    <canvas
-      ref={canvasRef}
+    <div
+      id="particles-js"
       style={{
         position: "fixed",
         top: 0,
@@ -126,7 +153,7 @@ function StarField({ active }: { active: boolean }) {
         width: "100%",
         height: "100%",
         zIndex: 0,
-        pointerEvents: "none",
+        display: active ? "block" : "none",
       }}
     />
   );
@@ -423,7 +450,7 @@ export default function Home() {
 
   return (
     <>
-      <StarField active={theme === "dark"} />
+      <ParticlesBackground active={theme === "dark"} />
       <ThemeToggle theme={theme} onToggle={toggle} />
       {!user ? <AuthPage onLogin={setUser} /> : <ProductJournal user={user} onLogout={handleLogout} />}
     </>
