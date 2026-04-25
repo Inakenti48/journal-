@@ -2,366 +2,588 @@
 
 import { useState, useEffect, useCallback } from "react";
 
-interface JournalEntry {
+/* ========== TYPES ========== */
+interface User {
+  username: string;
+  email: string;
+  phone: string;
+  password: string;
+}
+
+interface Product {
   id: string;
-  title: string;
-  content: string;
-  mood: string;
+  name: string;
+  category: string;
+  quantity: number;
+  price: number;
+  description: string;
   createdAt: string;
   updatedAt: string;
 }
 
-const MOODS = [
-  { emoji: "😊", label: "Happy" },
-  { emoji: "😌", label: "Calm" },
-  { emoji: "🤔", label: "Thoughtful" },
-  { emoji: "😢", label: "Sad" },
-  { emoji: "😤", label: "Frustrated" },
-  { emoji: "🥰", label: "Grateful" },
-  { emoji: "😴", label: "Tired" },
-  { emoji: "⚡", label: "Energized" },
-];
+/* ========== AUTH COMPONENT ========== */
+function AuthPage({ onLogin }: { onLogin: (user: User) => void }) {
+  const [signupName, setSignupName] = useState("");
+  const [signupEmail, setSignupEmail] = useState("");
+  const [signupPhone, setSignupPhone] = useState("");
+  const [signupPassword, setSignupPassword] = useState("");
+  const [signupError, setSignupError] = useState("");
 
-function formatDate(dateStr: string) {
-  const d = new Date(dateStr);
-  return d.toLocaleDateString("en-US", {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [loginError, setLoginError] = useState("");
+
+  const handleSignup = (e: React.FormEvent) => {
+    e.preventDefault();
+    setSignupError("");
+
+    if (!signupName.trim() || !signupEmail.trim() || !signupPassword.trim()) {
+      setSignupError("Please fill in all fields");
+      return;
+    }
+
+    const users: User[] = JSON.parse(localStorage.getItem("journal-users") || "[]");
+    if (users.find((u) => u.email === signupEmail)) {
+      setSignupError("Email already registered");
+      return;
+    }
+
+    const newUser: User = {
+      username: signupName,
+      email: signupEmail,
+      phone: signupPhone,
+      password: signupPassword,
+    };
+    users.push(newUser);
+    localStorage.setItem("journal-users", JSON.stringify(users));
+    localStorage.setItem("journal-current-user", JSON.stringify(newUser));
+    onLogin(newUser);
+  };
+
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginError("");
+
+    if (!loginEmail.trim() || !loginPassword.trim()) {
+      setLoginError("Please fill in all fields");
+      return;
+    }
+
+    const users: User[] = JSON.parse(localStorage.getItem("journal-users") || "[]");
+    const found = users.find(
+      (u) => u.email === loginEmail && u.password === loginPassword
+    );
+
+    if (!found) {
+      setLoginError("Invalid email or password");
+      return;
+    }
+
+    localStorage.setItem("journal-current-user", JSON.stringify(found));
+    onLogin(found);
+  };
+
+  return (
+    <div className="auth-page">
+      <div className="auth-main">
+        <input type="checkbox" id="chk" aria-hidden="true" />
+
+        <div className="signup">
+          <form onSubmit={handleSignup}>
+            <label htmlFor="chk" className="form-label" aria-hidden="true">
+              Sign up
+            </label>
+            <input
+              className="form-input"
+              type="text"
+              placeholder="Username"
+              value={signupName}
+              onChange={(e) => setSignupName(e.target.value)}
+            />
+            <input
+              className="form-input"
+              type="email"
+              placeholder="Email"
+              value={signupEmail}
+              onChange={(e) => setSignupEmail(e.target.value)}
+            />
+            <input
+              className="form-input"
+              type="tel"
+              placeholder="Phone number"
+              value={signupPhone}
+              onChange={(e) => setSignupPhone(e.target.value)}
+            />
+            <input
+              className="form-input"
+              type="password"
+              placeholder="Password"
+              value={signupPassword}
+              onChange={(e) => setSignupPassword(e.target.value)}
+            />
+            <div className="auth-error">{signupError}</div>
+            <button type="submit" className="form-btn">
+              Sign up
+            </button>
+          </form>
+        </div>
+
+        <div className="login">
+          <form onSubmit={handleLogin}>
+            <label htmlFor="chk" className="form-label" aria-hidden="true">
+              Login
+            </label>
+            <input
+              className="form-input"
+              type="email"
+              placeholder="Email"
+              value={loginEmail}
+              onChange={(e) => setLoginEmail(e.target.value)}
+            />
+            <input
+              className="form-input"
+              type="password"
+              placeholder="Password"
+              value={loginPassword}
+              onChange={(e) => setLoginPassword(e.target.value)}
+            />
+            <div className="auth-error-login">{loginError}</div>
+            <button type="submit" className="form-btn">
+              Login
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
 }
 
-function formatTime(dateStr: string) {
-  const d = new Date(dateStr);
-  return d.toLocaleTimeString("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
-
-export default function Home() {
-  const [entries, setEntries] = useState<JournalEntry[]>([]);
-  const [view, setView] = useState<"list" | "editor" | "detail">("list");
-  const [editingEntry, setEditingEntry] = useState<JournalEntry | null>(null);
-  const [selectedEntry, setSelectedEntry] = useState<JournalEntry | null>(null);
-  const [title, setTitle] = useState("");
-  const [content, setContent] = useState("");
-  const [mood, setMood] = useState("😊");
-  const [searchQuery, setSearchQuery] = useState("");
+/* ========== PRODUCT JOURNAL COMPONENT ========== */
+function ProductJournal({
+  user,
+  onLogout,
+}: {
+  user: User;
+  onLogout: () => void;
+}) {
+  const storageKey = `journal-products-${user.email}`;
+  const [products, setProducts] = useState<Product[]>([]);
   const [loaded, setLoaded] = useState(false);
 
+  // Form state
+  const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [category, setCategory] = useState("");
+  const [quantity, setQuantity] = useState("");
+  const [price, setPrice] = useState("");
+  const [description, setDescription] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+
   useEffect(() => {
-    const saved = localStorage.getItem("journal-entries");
-    if (saved) {
-      setEntries(JSON.parse(saved));
-    }
+    const saved = localStorage.getItem(storageKey);
+    if (saved) setProducts(JSON.parse(saved));
     setLoaded(true);
-  }, []);
+  }, [storageKey]);
 
   useEffect(() => {
-    if (loaded) {
-      localStorage.setItem("journal-entries", JSON.stringify(entries));
-    }
-  }, [entries, loaded]);
+    if (loaded) localStorage.setItem(storageKey, JSON.stringify(products));
+  }, [products, loaded, storageKey]);
 
-  const openNewEntry = useCallback(() => {
-    setEditingEntry(null);
-    setTitle("");
-    setContent("");
-    setMood("😊");
-    setView("editor");
+  const resetForm = useCallback(() => {
+    setName("");
+    setCategory("");
+    setQuantity("");
+    setPrice("");
+    setDescription("");
+    setEditingId(null);
+    setShowForm(false);
   }, []);
 
-  const openEditEntry = useCallback((entry: JournalEntry) => {
-    setEditingEntry(entry);
-    setTitle(entry.title);
-    setContent(entry.content);
-    setMood(entry.mood);
-    setView("editor");
+  const openNewForm = useCallback(() => {
+    resetForm();
+    setShowForm(true);
+  }, [resetForm]);
+
+  const openEditForm = useCallback((product: Product) => {
+    setName(product.name);
+    setCategory(product.category);
+    setQuantity(String(product.quantity));
+    setPrice(String(product.price));
+    setDescription(product.description);
+    setEditingId(product.id);
+    setShowForm(true);
   }, []);
 
-  const saveEntry = useCallback(() => {
-    if (!title.trim() || !content.trim()) return;
+  const saveProduct = useCallback(() => {
+    if (!name.trim()) return;
 
-    if (editingEntry) {
-      setEntries((prev) =>
-        prev.map((e) =>
-          e.id === editingEntry.id
-            ? { ...e, title, content, mood, updatedAt: new Date().toISOString() }
-            : e
+    const now = new Date().toISOString();
+    if (editingId) {
+      setProducts((prev) =>
+        prev.map((p) =>
+          p.id === editingId
+            ? {
+                ...p,
+                name,
+                category,
+                quantity: Number(quantity) || 0,
+                price: Number(price) || 0,
+                description,
+                updatedAt: now,
+              }
+            : p
         )
       );
     } else {
-      const newEntry: JournalEntry = {
+      const newProduct: Product = {
         id: crypto.randomUUID(),
-        title,
-        content,
-        mood,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
+        name,
+        category,
+        quantity: Number(quantity) || 0,
+        price: Number(price) || 0,
+        description,
+        createdAt: now,
+        updatedAt: now,
       };
-      setEntries((prev) => [newEntry, ...prev]);
+      setProducts((prev) => [newProduct, ...prev]);
     }
-    setView("list");
-  }, [title, content, mood, editingEntry]);
+    resetForm();
+  }, [name, category, quantity, price, description, editingId, resetForm]);
 
-  const deleteEntry = useCallback((id: string) => {
-    setEntries((prev) => prev.filter((e) => e.id !== id));
-    setView("list");
+  const deleteProduct = useCallback((id: string) => {
+    setProducts((prev) => prev.filter((p) => p.id !== id));
   }, []);
 
-  const filteredEntries = entries.filter(
-    (e) =>
-      e.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      e.content.toLowerCase().includes(searchQuery.toLowerCase())
+  const filtered = products.filter(
+    (p) =>
+      p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      p.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      p.description.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  // Group entries by date
-  const groupedEntries: Record<string, JournalEntry[]> = {};
-  filteredEntries.forEach((entry) => {
-    const dateKey = formatDate(entry.createdAt);
-    if (!groupedEntries[dateKey]) groupedEntries[dateKey] = [];
-    groupedEntries[dateKey].push(entry);
-  });
+  const formatDate = (d: string) =>
+    new Date(d).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
 
   if (!loaded) {
     return (
-      <div className="flex flex-1 items-center justify-center">
-        <div className="text-muted">Loading...</div>
+      <div className="journal-page flex items-center justify-center">
+        <div className="text-white/50">Loading...</div>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col flex-1 max-w-2xl mx-auto w-full px-4 py-6">
+    <div className="journal-page">
       {/* Header */}
-      <header className="flex items-center justify-between mb-8">
-        <div
-          className="flex items-center gap-3 cursor-pointer"
-          onClick={() => { setView("list"); setSelectedEntry(null); }}
-        >
-          <div className="w-10 h-10 rounded-xl bg-accent flex items-center justify-center">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
-            </svg>
+      <header className="journal-header px-4 sm:px-6 py-4">
+        <div className="max-w-4xl mx-auto flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-[#573b8a] flex items-center justify-center">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="white"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+              </svg>
+            </div>
+            <div>
+              <h1 className="text-lg font-bold leading-tight">
+                Product Journal
+              </h1>
+              <p className="text-xs text-white/40">
+                Welcome, {user.username}
+              </p>
+            </div>
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight">Journal</h1>
+          <button
+            onClick={onLogout}
+            className="btn-secondary text-xs"
+          >
+            Log out
+          </button>
         </div>
-        {view === "list" && (
-          <button
-            onClick={openNewEntry}
-            className="flex items-center gap-2 bg-accent text-white px-4 py-2.5 rounded-xl text-sm font-medium hover:opacity-90 transition-opacity"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-              <line x1="12" y1="5" x2="12" y2="19" />
-              <line x1="5" y1="12" x2="19" y2="12" />
-            </svg>
-            New Entry
-          </button>
-        )}
-        {view !== "list" && (
-          <button
-            onClick={() => { setView("list"); setSelectedEntry(null); }}
-            className="text-muted hover:text-foreground transition-colors text-sm font-medium"
-          >
-            Back
-          </button>
-        )}
       </header>
 
-      {/* List View */}
-      {view === "list" && (
-        <div className="flex flex-col gap-6">
-          {/* Search */}
-          {entries.length > 0 && (
-            <div className="relative">
-              <svg className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+      {/* Content */}
+      <main className="max-w-4xl mx-auto px-4 sm:px-6 py-6">
+        {/* Actions bar */}
+        <div className="flex flex-col sm:flex-row gap-3 mb-6">
+          {products.length > 0 && (
+            <div className="relative flex-1">
+              <svg
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-white/30"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              >
                 <circle cx="11" cy="11" r="8" />
                 <line x1="21" y1="21" x2="16.65" y2="16.65" />
               </svg>
               <input
                 type="text"
-                placeholder="Search entries..."
+                placeholder="Search products..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 bg-card border border-card-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent transition"
+                className="journal-input pl-10"
               />
             </div>
           )}
+          <button onClick={openNewForm} className="btn-primary flex items-center gap-2 whitespace-nowrap">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+            >
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            Add Product
+          </button>
+        </div>
 
-          {/* Empty State */}
-          {entries.length === 0 && (
-            <div className="flex flex-col items-center justify-center py-20 text-center">
-              <div className="w-16 h-16 rounded-2xl bg-accent-light flex items-center justify-center mb-4">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" className="text-accent">
-                  <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
-                </svg>
+        {/* Add/Edit Form */}
+        {showForm && (
+          <div className="journal-card p-5 mb-6">
+            <h2 className="text-lg font-bold mb-4">
+              {editingId ? "Edit Product" : "New Product"}
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+              <div>
+                <label className="text-xs text-white/50 uppercase tracking-wider mb-1 block">
+                  Name *
+                </label>
+                <input
+                  className="journal-input"
+                  placeholder="Product name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  autoFocus
+                />
               </div>
-              <h2 className="text-lg font-semibold mb-1">Your journal is empty</h2>
-              <p className="text-muted text-sm mb-6 max-w-xs">
-                Start capturing your thoughts, feelings, and daily reflections.
-              </p>
+              <div>
+                <label className="text-xs text-white/50 uppercase tracking-wider mb-1 block">
+                  Category
+                </label>
+                <input
+                  className="journal-input"
+                  placeholder="e.g. Electronics"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="text-xs text-white/50 uppercase tracking-wider mb-1 block">
+                  Quantity
+                </label>
+                <input
+                  className="journal-input"
+                  type="number"
+                  placeholder="0"
+                  value={quantity}
+                  onChange={(e) => setQuantity(e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="text-xs text-white/50 uppercase tracking-wider mb-1 block">
+                  Price
+                </label>
+                <input
+                  className="journal-input"
+                  type="number"
+                  step="0.01"
+                  placeholder="0.00"
+                  value={price}
+                  onChange={(e) => setPrice(e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="mb-4">
+              <label className="text-xs text-white/50 uppercase tracking-wider mb-1 block">
+                Description
+              </label>
+              <textarea
+                className="journal-input journal-textarea"
+                placeholder="Product description..."
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                rows={3}
+              />
+            </div>
+            <div className="flex gap-3">
               <button
-                onClick={openNewEntry}
-                className="bg-accent text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:opacity-90 transition-opacity"
+                onClick={saveProduct}
+                disabled={!name.trim()}
+                className="btn-primary"
               >
-                Write your first entry
+                {editingId ? "Save Changes" : "Add Product"}
+              </button>
+              <button onClick={resetForm} className="btn-secondary">
+                Cancel
               </button>
             </div>
-          )}
+          </div>
+        )}
 
-          {/* Entries grouped by date */}
-          {Object.keys(groupedEntries).length > 0 &&
-            Object.entries(groupedEntries).map(([date, dateEntries]) => (
-              <div key={date}>
-                <h3 className="text-xs font-semibold text-muted uppercase tracking-wider mb-3">
-                  {date}
-                </h3>
-                <div className="flex flex-col gap-3">
-                  {dateEntries.map((entry) => (
-                    <button
-                      key={entry.id}
-                      onClick={() => { setSelectedEntry(entry); setView("detail"); }}
-                      className="bg-card border border-card-border rounded-xl p-4 text-left hover:border-accent/40 hover:shadow-sm transition-all group"
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-1">
-                            <span className="text-lg" title={MOODS.find(m => m.emoji === entry.mood)?.label}>{entry.mood}</span>
-                            <h4 className="font-medium truncate">{entry.title}</h4>
-                          </div>
-                          <p className="text-sm text-muted line-clamp-2 leading-relaxed">
-                            {entry.content}
-                          </p>
-                        </div>
-                        <span className="text-xs text-muted whitespace-nowrap mt-1">
-                          {formatTime(entry.createdAt)}
+        {/* Empty State */}
+        {products.length === 0 && !showForm && (
+          <div className="flex flex-col items-center justify-center py-20 text-center">
+            <div className="w-16 h-16 rounded-2xl bg-[#573b8a]/30 flex items-center justify-center mb-4">
+              <svg
+                width="28"
+                height="28"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                className="text-[#573b8a]"
+              >
+                <rect x="2" y="3" width="20" height="18" rx="2" />
+                <line x1="8" y1="7" x2="16" y2="7" />
+                <line x1="8" y1="11" x2="16" y2="11" />
+                <line x1="8" y1="15" x2="12" y2="15" />
+              </svg>
+            </div>
+            <h2 className="text-lg font-semibold mb-1 text-white/80">
+              No products yet
+            </h2>
+            <p className="text-white/40 text-sm mb-6 max-w-xs">
+              Start adding products to keep track of your inventory.
+            </p>
+            <button onClick={openNewForm} className="btn-primary">
+              Add your first product
+            </button>
+          </div>
+        )}
+
+        {/* Product List */}
+        {filtered.length > 0 && (
+          <div className="flex flex-col gap-3">
+            {/* Stats row */}
+            <div className="flex gap-3 mb-2">
+              <div className="journal-card px-4 py-3 flex-1 text-center">
+                <p className="text-2xl font-bold">{products.length}</p>
+                <p className="text-xs text-white/40">Products</p>
+              </div>
+              <div className="journal-card px-4 py-3 flex-1 text-center">
+                <p className="text-2xl font-bold">
+                  {products.reduce((sum, p) => sum + p.quantity, 0)}
+                </p>
+                <p className="text-xs text-white/40">Total Qty</p>
+              </div>
+              <div className="journal-card px-4 py-3 flex-1 text-center">
+                <p className="text-2xl font-bold">
+                  ${products.reduce((sum, p) => sum + p.price * p.quantity, 0).toFixed(2)}
+                </p>
+                <p className="text-xs text-white/40">Total Value</p>
+              </div>
+            </div>
+
+            {/* Product cards */}
+            {filtered.map((product) => (
+              <div key={product.id} className="journal-card p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-1">
+                      <h3 className="font-semibold text-base truncate">
+                        {product.name}
+                      </h3>
+                      {product.category && (
+                        <span className="text-xs bg-[#573b8a]/30 text-[#b8a0e0] px-2 py-0.5 rounded-full whitespace-nowrap">
+                          {product.category}
                         </span>
-                      </div>
+                      )}
+                    </div>
+                    {product.description && (
+                      <p className="text-sm text-white/50 line-clamp-2 mb-2">
+                        {product.description}
+                      </p>
+                    )}
+                    <div className="flex items-center gap-4 text-xs text-white/40">
+                      <span>
+                        Qty: <strong className="text-white/70">{product.quantity}</strong>
+                      </span>
+                      <span>
+                        Price: <strong className="text-white/70">${product.price.toFixed(2)}</strong>
+                      </span>
+                      <span>{formatDate(product.updatedAt)}</span>
+                    </div>
+                  </div>
+                  <div className="flex gap-2 shrink-0">
+                    <button
+                      onClick={() => openEditForm(product)}
+                      className="btn-secondary text-xs"
+                    >
+                      Edit
                     </button>
-                  ))}
+                    <button
+                      onClick={() => {
+                        if (confirm("Delete this product?"))
+                          deleteProduct(product.id);
+                      }}
+                      className="btn-danger text-xs"
+                    >
+                      Delete
+                    </button>
+                  </div>
                 </div>
               </div>
             ))}
-
-          {entries.length > 0 && filteredEntries.length === 0 && searchQuery && (
-            <p className="text-center text-muted text-sm py-8">
-              No entries match &quot;{searchQuery}&quot;
-            </p>
-          )}
-        </div>
-      )}
-
-      {/* Detail View */}
-      {view === "detail" && selectedEntry && (
-        <div className="flex flex-col gap-6">
-          <div className="bg-card border border-card-border rounded-xl p-6">
-            <div className="flex items-center gap-2 mb-1">
-              <span className="text-2xl">{selectedEntry.mood}</span>
-              <span className="text-xs text-muted">
-                {MOODS.find((m) => m.emoji === selectedEntry.mood)?.label}
-              </span>
-            </div>
-            <h2 className="text-xl font-semibold mt-2 mb-1">{selectedEntry.title}</h2>
-            <p className="text-xs text-muted mb-6">
-              {formatDate(selectedEntry.createdAt)} at {formatTime(selectedEntry.createdAt)}
-              {selectedEntry.updatedAt !== selectedEntry.createdAt && (
-                <> &middot; edited {formatDate(selectedEntry.updatedAt)}</>
-              )}
-            </p>
-            <div className="journal-entry-content text-[15px] leading-relaxed whitespace-pre-wrap">
-              {selectedEntry.content}
-            </div>
           </div>
-          <div className="flex gap-3">
-            <button
-              onClick={() => openEditEntry(selectedEntry)}
-              className="flex-1 bg-accent text-white py-2.5 rounded-xl text-sm font-medium hover:opacity-90 transition-opacity"
-            >
-              Edit
-            </button>
-            <button
-              onClick={() => {
-                if (confirm("Delete this entry?")) deleteEntry(selectedEntry.id);
-              }}
-              className="px-5 py-2.5 rounded-xl text-sm font-medium border border-danger/30 text-danger hover:bg-danger/5 transition-colors"
-            >
-              Delete
-            </button>
-          </div>
-        </div>
-      )}
+        )}
 
-      {/* Editor View */}
-      {view === "editor" && (
-        <div className="flex flex-col gap-5">
-          <div>
-            <label className="text-xs font-semibold text-muted uppercase tracking-wider mb-2 block">
-              How are you feeling?
-            </label>
-            <div className="flex gap-2 flex-wrap">
-              {MOODS.map((m) => (
-                <button
-                  key={m.emoji}
-                  onClick={() => setMood(m.emoji)}
-                  className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm border transition-all ${
-                    mood === m.emoji
-                      ? "border-accent bg-accent-light font-medium"
-                      : "border-card-border bg-card hover:border-accent/40"
-                  }`}
-                >
-                  <span className="text-lg">{m.emoji}</span>
-                  <span>{m.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold text-muted uppercase tracking-wider mb-2 block">
-              Title
-            </label>
-            <input
-              type="text"
-              placeholder="Give your entry a title..."
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className="w-full px-4 py-2.5 bg-card border border-card-border rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent transition"
-              autoFocus
-            />
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold text-muted uppercase tracking-wider mb-2 block">
-              What&apos;s on your mind?
-            </label>
-            <textarea
-              placeholder="Write your thoughts here..."
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              rows={10}
-              className="w-full px-4 py-3 bg-card border border-card-border rounded-xl text-sm leading-relaxed resize-none focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent transition"
-            />
-          </div>
-
-          <div className="flex gap-3">
-            <button
-              onClick={saveEntry}
-              disabled={!title.trim() || !content.trim()}
-              className="flex-1 bg-accent text-white py-2.5 rounded-xl text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
-            >
-              {editingEntry ? "Save Changes" : "Save Entry"}
-            </button>
-            <button
-              onClick={() => setView("list")}
-              className="px-5 py-2.5 rounded-xl text-sm font-medium border border-card-border hover:bg-card transition-colors"
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
-      )}
+        {products.length > 0 && filtered.length === 0 && searchQuery && (
+          <p className="text-center text-white/40 text-sm py-8">
+            No products match &quot;{searchQuery}&quot;
+          </p>
+        )}
+      </main>
     </div>
   );
+}
+
+/* ========== MAIN APP ========== */
+export default function Home() {
+  const [user, setUser] = useState<User | null>(null);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("journal-current-user");
+    if (saved) setUser(JSON.parse(saved));
+    setLoaded(true);
+  }, []);
+
+  const handleLogout = useCallback(() => {
+    localStorage.removeItem("journal-current-user");
+    setUser(null);
+  }, []);
+
+  if (!loaded) return null;
+
+  if (!user) {
+    return <AuthPage onLogin={setUser} />;
+  }
+
+  return <ProductJournal user={user} onLogout={handleLogout} />;
 }
