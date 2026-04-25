@@ -10,7 +10,58 @@
   --color-success: #27ae60;
 }
 
-/* ===== AUTH PAGE STYLES ===== */
+/* ===== PARTICLES ===== */
+#particles-js {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+#particles-js canvas {
+  display: block;
+  pointer-events: auto;
+}
+
+/* ===== THEME TOGGLE ===== */
+.theme-toggle {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 100;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  transition: all 0.3s;
+}
+
+.theme-toggle:hover {
+  border-color: rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.15);
+}
+
+[data-theme="light"] .theme-toggle {
+  border-color: rgba(0, 0, 0, 0.15);
+  background: rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="light"] .theme-toggle:hover {
+  border-color: rgba(0, 0, 0, 0.3);
+  background: rgba(0, 0, 0, 0.1);
+}
+
+/* ===== AUTH PAGE — DARK ===== */
 .auth-page {
   margin: 0;
   padding: 0;
@@ -19,7 +70,14 @@
   align-items: center;
   min-height: 100vh;
   font-family: 'Jost', sans-serif;
-  background: linear-gradient(to bottom, #0f0c29, #302b63, #24243e);
+  background: #070825;
+  position: relative;
+  z-index: 1;
+  transition: background 0.4s;
+}
+
+[data-theme="light"] .auth-page {
+  background: #f0f0f5;
 }
 
 .auth-main {
@@ -29,7 +87,14 @@
   background: url("https://doc-08-2c-docs.googleusercontent.com/docs/securesc/68c90smiglihng9534mvqmq1946dmis5/fo0picsp1nhiucmc0l25s29respgpr4j/1631524275000/03522360960922298374/03522360960922298374/1Sx0jhdpEpnNIydS4rnN4kHSJtU1EyWka?e=view&authuser=0&nonce=gcrocepgbb17m&user=03522360960922298374&hash=tfhgbs86ka6divo3llbvp93mg4csvb38") no-repeat center/ cover;
   background-color: #302b63;
   border-radius: 10px;
-  box-shadow: 5px 20px 50px #000;
+  box-shadow: 5px 20px 50px rgba(0, 0, 0, 0.6);
+  position: relative;
+  z-index: 2;
+  transition: box-shadow 0.4s;
+}
+
+[data-theme="light"] .auth-main {
+  box-shadow: 5px 20px 50px rgba(0, 0, 0, 0.15);
 }
 
 .auth-main #chk {
@@ -47,7 +112,7 @@
   font-size: 2.3em;
   justify-content: center;
   display: flex;
-  margin: 50px;
+  margin: 60px 50px 50px;
   font-weight: bold;
   cursor: pointer;
   transition: .5s ease-in-out;
@@ -133,18 +198,32 @@
   min-height: 20px;
 }
 
-/* ===== JOURNAL PAGE STYLES ===== */
+/* ===== JOURNAL PAGE — DARK ===== */
 .journal-page {
   min-height: 100vh;
-  background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+  background: #070825;
   font-family: 'Jost', sans-serif;
   color: #fff;
+  position: relative;
+  z-index: 1;
+  transition: background 0.4s, color 0.4s;
+}
+
+[data-theme="light"] .journal-page {
+  background: #f5f5fa;
+  color: #1a1a2e;
 }
 
 .journal-header {
   background: rgba(255, 255, 255, 0.05);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  transition: all 0.4s;
+}
+
+[data-theme="light"] .journal-header {
+  background: rgba(255, 255, 255, 0.85);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
 }
 
 .journal-card {
@@ -152,12 +231,24 @@
   backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 12px;
-  transition: all 0.2s;
+  transition: all 0.3s;
 }
 
 .journal-card:hover {
   background: rgba(255, 255, 255, 0.12);
   border-color: rgba(87, 59, 138, 0.5);
+}
+
+[data-theme="light"] .journal-card {
+  background: #fff;
+  border: 1px solid #e0e0e8;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+
+[data-theme="light"] .journal-card:hover {
+  background: #fff;
+  border-color: #573b8a;
+  box-shadow: 0 2px 8px rgba(87, 59, 138, 0.12);
 }
 
 .journal-input {
@@ -170,7 +261,7 @@
   font-family: 'Jost', sans-serif;
   font-size: 0.95em;
   outline: none;
-  transition: border-color 0.2s;
+  transition: all 0.3s;
 }
 
 .journal-input:focus {
@@ -179,6 +270,16 @@
 
 .journal-input::placeholder {
   color: rgba(255, 255, 255, 0.4);
+}
+
+[data-theme="light"] .journal-input {
+  background: #f5f5fa;
+  border: 1px solid #d0d0d8;
+  color: #1a1a2e;
+}
+
+[data-theme="light"] .journal-input::placeholder {
+  color: #999;
 }
 
 .journal-textarea {
@@ -241,4 +342,28 @@
 
 .btn-secondary:hover {
   background: rgba(255, 255, 255, 0.15);
+}
+
+[data-theme="light"] .btn-secondary {
+  background: #f0f0f5;
+  color: #1a1a2e;
+  border: 1px solid #d0d0d8;
+}
+
+[data-theme="light"] .btn-secondary:hover {
+  background: #e5e5ee;
+}
+
+/* Light theme text helpers */
+[data-theme="light"] .text-white\/40,
+[data-theme="light"] .text-white\/50 {
+  color: #666 !important;
+}
+
+[data-theme="light"] .text-white\/70 {
+  color: #333 !important;
+}
+
+[data-theme="light"] .text-white\/80 {
+  color: #222 !important;
 }
