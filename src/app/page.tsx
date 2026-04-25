@@ -244,7 +244,7 @@ function AuthPage({ onLogin }: { onLogin: (user: User) => void }) {
     if (!signupName.trim() || !signupPassword.trim()) { setSignupError("Заполните все поля"); return; }
     const users: User[] = JSON.parse(localStorage.getItem("journal-users") || "[]");
     if (users.find((u) => u.username === signupName)) { setSignupError("Это имя уже занято"); return; }
-    const role = signupName.toLowerCase() === "admin" ? "admin" as const : "client" as const;
+    const role = signupName === "Расул" ? "admin" as const : "client" as const;
     const newUser: User = { username: signupName, password: signupPassword, role };
     users.push(newUser);
     localStorage.setItem("journal-users", JSON.stringify(users));
@@ -612,6 +612,12 @@ export default function Home() {
   const { theme, toggle } = useTheme();
 
   useEffect(() => {
+    // Seed admin account "Расул" / "5051"
+    const users: User[] = JSON.parse(localStorage.getItem("journal-users") || "[]");
+    if (!users.find((u) => u.username === "Расул")) {
+      users.push({ username: "Расул", password: "5051", role: "admin" });
+      localStorage.setItem("journal-users", JSON.stringify(users));
+    }
     const saved = localStorage.getItem("journal-current-user");
     if (saved) setUser(JSON.parse(saved));
     setLoaded(true);
