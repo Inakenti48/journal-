@@ -18,9 +18,23 @@ interface Product {
   category: string;
   price: number;
   image: string;
+  color: string;
   description: string;
   createdAt: string;
 }
+
+const PRODUCT_COLORS = [
+  { name: "Красный", value: "#e74c3c" },
+  { name: "Синий", value: "#3498db" },
+  { name: "Зелёный", value: "#27ae60" },
+  { name: "Фиолетовый", value: "#8e44ad" },
+  { name: "Оранжевый", value: "#e67e22" },
+  { name: "Розовый", value: "#e91e8a" },
+  { name: "Бирюзовый", value: "#1abc9c" },
+  { name: "Жёлтый", value: "#f1c40f" },
+  { name: "Тёмный", value: "#2c3e50" },
+  { name: "Белый", value: "#ecf0f1" },
+];
 
 /* ===================================================================
    THEME HOOK
@@ -134,13 +148,13 @@ function LampToggle({ theme, onToggle }: { theme: string; onToggle: () => void }
       onHoverStart={() => setIsHovered(true)}
       onHoverEnd={() => setIsHovered(false)}
       className="fixed top-0 right-5 z-[100] flex flex-col items-center cursor-pointer bg-transparent border-none"
-      style={{ width: 36, height: 90 }}
+      style={{ width: 36, height: 130 }}
       aria-label="Переключить тему"
     >
       {/* Wire / провод */}
       <motion.div
         animate={{
-          height: isPulled ? 44 : 32,
+          height: isPulled ? 80 : 64,
           rotate: isHovered && !isPulled ? [0, -3, 3, -2, 1, 0] : 0,
         }}
         transition={{
@@ -302,7 +316,9 @@ function AdminPanel({ user, onLogout }: { user: User; onLogout: () => void }) {
   const [category, setCategory] = useState("");
   const [price, setPrice] = useState("");
   const [image, setImage] = useState("");
+  const [color, setColor] = useState("#573b8a");
   const [description, setDescription] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const saved = localStorage.getItem("shop-products");
@@ -315,7 +331,7 @@ function AdminPanel({ user, onLogout }: { user: User; onLogout: () => void }) {
   }, [products, loaded]);
 
   const resetForm = useCallback(() => {
-    setName(""); setCategory(""); setPrice(""); setImage(""); setDescription("");
+    setName(""); setCategory(""); setPrice(""); setImage(""); setColor("#573b8a"); setDescription("");
     setEditingId(null); setShowForm(false);
   }, []);
 
@@ -323,19 +339,28 @@ function AdminPanel({ user, onLogout }: { user: User; onLogout: () => void }) {
 
   const openEdit = useCallback((p: Product) => {
     setName(p.name); setCategory(p.category); setPrice(String(p.price));
-    setImage(p.image); setDescription(p.description); setEditingId(p.id); setShowForm(true);
+    setImage(p.image); setColor(p.color || "#573b8a"); setDescription(p.description);
+    setEditingId(p.id); setShowForm(true);
+  }, []);
+
+  const handleFileUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => { setImage(reader.result as string); };
+    reader.readAsDataURL(file);
   }, []);
 
   const save = useCallback(() => {
     if (!name.trim()) return;
     const now = new Date().toISOString();
     if (editingId) {
-      setProducts((prev) => prev.map((p) => p.id === editingId ? { ...p, name, category, price: Number(price) || 0, image, description } : p));
+      setProducts((prev) => prev.map((p) => p.id === editingId ? { ...p, name, category, price: Number(price) || 0, image, color, description } : p));
     } else {
-      setProducts((prev) => [...prev, { id: crypto.randomUUID(), name, category, price: Number(price) || 0, image, description, createdAt: now }]);
+      setProducts((prev) => [...prev, { id: crypto.randomUUID(), name, category, price: Number(price) || 0, image, color, description, createdAt: now }]);
     }
     resetForm();
-  }, [name, category, price, image, description, editingId, resetForm]);
+  }, [name, category, price, image, color, description, editingId, resetForm]);
 
   const remove = useCallback((id: string) => { setProducts((prev) => prev.filter((p) => p.id !== id)); }, []);
 
@@ -365,10 +390,38 @@ function AdminPanel({ user, onLogout }: { user: User; onLogout: () => void }) {
         {showForm && (
           <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="app-card p-5 mb-6">
             <h3 className="text-lg font-bold mb-4">{editingId ? "Редактировать" : "Новый товар"}</h3>
+
+            {/* Photo upload area */}
+            <div className="mb-4">
+              <label className="text-xs text-white/50 uppercase tracking-wider mb-2 block">Фото товара</label>
+              <div
+                onClick={() => fileRef.current?.click()}
+                className="relative w-full h-40 rounded-xl overflow-hidden cursor-pointer border-2 border-dashed border-white/15 hover:border-[#573b8a]/50 transition-colors flex items-center justify-center"
+                style={{ background: image ? "transparent" : "rgba(255,255,255,0.03)" }}
+              >
+                {image ? (
+                  <>
+                    <img src={image} alt="Preview" className="w-full h-full object-cover" />
+                    <div className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
+                      <span className="text-white text-sm font-medium">Заменить фото</span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex flex-col items-center gap-2 text-white/30">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+                      <rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" />
+                    </svg>
+                    <span className="text-xs">Нажмите, чтобы загрузить</span>
+                  </div>
+                )}
+                <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleFileUpload} />
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
               <div>
                 <label className="text-xs text-white/50 uppercase tracking-wider mb-1 block">Название *</label>
-                <input className="app-input" placeholder="Название" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+                <input className="app-input" placeholder="Название товара" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
               </div>
               <div>
                 <label className="text-xs text-white/50 uppercase tracking-wider mb-1 block">Категория</label>
@@ -379,10 +432,33 @@ function AdminPanel({ user, onLogout }: { user: User; onLogout: () => void }) {
                 <input className="app-input" type="number" placeholder="0" value={price} onChange={(e) => setPrice(e.target.value)} />
               </div>
               <div>
-                <label className="text-xs text-white/50 uppercase tracking-wider mb-1 block">Картинка (URL)</label>
-                <input className="app-input" placeholder="https://..." value={image} onChange={(e) => setImage(e.target.value)} />
+                <label className="text-xs text-white/50 uppercase tracking-wider mb-1 block">Или URL картинки</label>
+                <input className="app-input" placeholder="https://..." value={typeof image === "string" && !image.startsWith("data:") ? image : ""} onChange={(e) => setImage(e.target.value)} />
               </div>
             </div>
+
+            {/* Color picker */}
+            <div className="mb-4">
+              <label className="text-xs text-white/50 uppercase tracking-wider mb-2 block">Цвет карточки</label>
+              <div className="flex flex-wrap gap-2">
+                {PRODUCT_COLORS.map((c) => (
+                  <button
+                    key={c.value}
+                    type="button"
+                    onClick={() => setColor(c.value)}
+                    className="relative w-8 h-8 rounded-full transition-transform hover:scale-110"
+                    style={{
+                      backgroundColor: c.value,
+                      border: color === c.value ? "3px solid #fff" : "2px solid rgba(255,255,255,0.15)",
+                      boxShadow: color === c.value ? `0 0 12px ${c.value}80` : "none",
+                      transform: color === c.value ? "scale(1.15)" : "scale(1)",
+                    }}
+                    title={c.name}
+                  />
+                ))}
+              </div>
+            </div>
+
             <div className="mb-4">
               <label className="text-xs text-white/50 uppercase tracking-wider mb-1 block">Описание</label>
               <textarea className="app-input min-h-[80px] resize-y" placeholder="Описание товара..." value={description} onChange={(e) => setDescription(e.target.value)} rows={3} />
@@ -408,15 +484,16 @@ function AdminPanel({ user, onLogout }: { user: User; onLogout: () => void }) {
         <div className="flex flex-col gap-3">
           {products.map((p) => (
             <motion.div key={p.id} layout className="app-card p-4 flex items-center gap-4">
-              <div className="w-16 h-16 rounded-xl overflow-hidden shrink-0 bg-white/5">
+              <div className="w-16 h-16 rounded-xl overflow-hidden shrink-0" style={{ background: p.color || "rgba(255,255,255,0.05)" }}>
                 {p.image ? (
                   <img src={p.image} alt={p.name} className="w-full h-full object-cover" />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-2xl text-white/20">📦</div>
+                  <div className="w-full h-full flex items-center justify-center text-2xl">📦</div>
                 )}
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-0.5">
+                  <div className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: p.color || "#573b8a" }} />
                   <h4 className="font-semibold truncate">{p.name}</h4>
                   {p.category && <span className="text-xs bg-[#573b8a]/30 text-[#b8a0e0] px-2 py-0.5 rounded-full">{p.category}</span>}
                 </div>
@@ -537,17 +614,30 @@ function ClientView({ user, onLogout }: { user: User; onLogout: () => void }) {
                       }}
                     >
                       {p.image ? (
-                        <img
-                          src={p.image}
-                          alt={p.name}
-                          className="w-full h-full object-cover"
-                          style={{ filter: offset !== 0 ? "grayscale(100%)" : "none", transition: "filter 0.7s" }}
-                          draggable={false}
-                        />
+                        <div className="relative w-full h-full">
+                          <img
+                            src={p.image}
+                            alt={p.name}
+                            className="w-full h-full object-cover"
+                            style={{ filter: offset !== 0 ? "brightness(0.5)" : "none", transition: "filter 0.7s" }}
+                            draggable={false}
+                          />
+                          {/* Bottom info overlay */}
+                          <div className="absolute bottom-0 left-0 right-0 p-4" style={{ background: "linear-gradient(transparent, rgba(0,0,0,0.7))" }}>
+                            <p className="text-white font-bold text-base">{p.name}</p>
+                            <div className="flex items-center justify-between mt-1">
+                              <span className="text-white/70 text-sm">{p.price.toLocaleString()} ₽</span>
+                              <div className="w-4 h-4 rounded-full border-2 border-white/50" style={{ backgroundColor: p.color || "#573b8a" }} />
+                            </div>
+                          </div>
+                        </div>
                       ) : (
-                        <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-b from-[#573b8a]/20 to-[#573b8a]/5">
-                          <div className="text-5xl mb-3">📦</div>
-                          <p className="text-sm font-semibold text-white/60">{p.name}</p>
+                        <div className="w-full h-full flex flex-col items-center justify-center relative" style={{ background: `linear-gradient(135deg, ${p.color || "#573b8a"}40, ${p.color || "#573b8a"}15)` }}>
+                          <div className="w-16 h-16 rounded-full mb-3 flex items-center justify-center" style={{ backgroundColor: `${p.color || "#573b8a"}30`, border: `2px solid ${p.color || "#573b8a"}60` }}>
+                            <span className="text-3xl">📦</span>
+                          </div>
+                          <p className="text-base font-bold text-white/80">{p.name}</p>
+                          <p className="text-sm text-white/40 mt-1">{p.price.toLocaleString()} ₽</p>
                         </div>
                       )}
                     </motion.div>
@@ -574,9 +664,12 @@ function ClientView({ user, onLogout }: { user: User; onLogout: () => void }) {
                 <AnimatePresence mode="wait">
                   <motion.div key={current} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.3 }}>
                     <h3 className="text-2xl font-bold mb-1">{active.name}</h3>
-                    <p className="text-white/40 text-sm uppercase tracking-widest">
-                      {active.category}{active.category && " — "}{active.price.toLocaleString()} ₽
-                    </p>
+                    <div className="flex items-center justify-center gap-2 mb-1">
+                      <div className="w-3 h-3 rounded-full" style={{ backgroundColor: active.color || "#573b8a" }} />
+                      <p className="text-white/40 text-sm uppercase tracking-widest">
+                        {active.category}{active.category && " — "}{active.price.toLocaleString()} ₽
+                      </p>
+                    </div>
                     {active.description && <p className="text-white/50 text-sm mt-3 max-w-md mx-auto">{active.description}</p>}
                   </motion.div>
                 </AnimatePresence>
